@@ -1,0 +1,2117 @@
+{
+  "name": "Facturas por Telegram a Holded",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "texto",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4671e50d-c750-483d-8365-7f48ab60ef93",
+      "name": "Texto (desde audio)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s2",
+              "name": "texto",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a8575e31-cb9f-42aa-8f30-88efce174df6",
+      "name": "Texto (desde chat)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        112,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Envíame un audio o un mensaje de texto con los datos de la factura.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "49f39b6e-43d8-481c-bc43-c2e190d41aa1",
+      "name": "Aviso tipo no válido",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -336,
+        272
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "d60b6276-e9b0-48a0-94cf-0770bd01920a",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -880,
+        96
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7a686e88-a9bf-41da-9024-703a9d2b2222",
+                    "leftValue": "={{ $json.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  },
+                  {
+                    "id": "340945fa-9cca-4247-ac48-147875b81164",
+                    "leftValue": "={{ $json.message.audio }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "42364136-deb5-423d-865f-6bc4e575af34",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  },
+                  {
+                    "id": "44efb651-a45e-46ed-b640-8f45a1515b9b",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notStartsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Texto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "dc089d54-0505-4117-9a54-47910e907b3d",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "/cancelar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cancelar"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Otro"
+        }
+      },
+      "id": "f0371341-182f-423a-8263-759c8af26ae0",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -480,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice?.file_id ?? $json.message.audio.file_id }}",
+        "additionalFields": {}
+      },
+      "id": "093adeb5-aada-499a-912f-20679e25d693",
+      "name": "Get a file",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -336,
+        -112
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.6-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.6 Flash"
+        },
+        "text": "Transcribe literalmente en español lo que se dice en el audio. Devuelve solo la transcripción, sin resumir, sin interpretar y sin añadir nada.",
+        "inputType": "binary",
+        "options": {}
+      },
+      "id": "9110585c-7763-4b6c-8b5d-ab18cc12ad00",
+      "name": "Analyze audio",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CONFIGURAR",
+          "name": "Google Gemini"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {}
+      },
+      "id": "d02c9839-6842-48c9-8b7f-a1fb41f0f92b",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        352,
+        176
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CONFIGURAR",
+          "name": "Google Gemini"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## QUÉ DECIR EN EL AUDIO / MENSAJE\n\n### OBLIGATORIO\n- [ ] CLIENTE: nombre o razón social (mejor si añades el NIF/CIF)\n- [ ] LÍNEAS DE LA FACTURA (una por cada producto o servicio):\n  - [ ] Concepto: qué se factura\n  - [ ] Unidades: cuántas (si no dices nada, se asume 1)\n  - [ ] Precio unitario SIN IVA\n\n### RECOMENDADO\n- [ ] IVA de cada línea (21, 10, 4 o 0). Si no lo dices, se usa el de tu cuenta\n- [ ] Descuento de la línea, si lo hay (en %)\n- [ ] Fecha de la factura (si no dices nada, se usa hoy)\n\n### OPCIONAL\n- [ ] Fecha de vencimiento\n- [ ] Notas u observaciones para la factura\n\n### TRUCOS PARA AUDIOS LARGOS\n- Empieza siempre por el cliente.\n- Di cada línea completa seguida: \"concepto, unidades, precio, IVA\".\n- Di los importes claro y indica si son con o sin IVA.\n- Si hay dos clientes con nombre parecido, di el NIF.\n- Termina con un \"fin\" o \"eso es todo\" para que quede claro que acabaste.\n\n### EJEMPLO\n\"Factura para Talleres García, NIF B12345678. Primera línea:\ndiseño de logotipo, 1 unidad, 450 euros, IVA 21. Segunda línea:\nmantenimiento web, 3 meses, 80 euros al mes, IVA 21, con un 10%\nde descuento. Fecha de hoy, vencimiento a 30 días. Nota: pago\npor transferencia. Eso es todo.\" \n",
+        "height": 704,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -912,
+        -624
+      ],
+      "typeVersion": 1,
+      "id": "79d1392c-f8f2-4ad6-b1bc-a8a6d441f8b5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e49b11f3-9f02-435c-b19d-57159bcef244",
+              "leftValue": "={{ $json.output.faltan }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "296e621f-cecf-4e8e-bbfe-6a31fa2bed7f",
+              "leftValue": "={{ $json.output.cliente }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f8c1e5d6-04ce-4494-b479-06dd9d08f3fc",
+              "leftValue": "={{ $json.output.items }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b8bf936c-a48e-454b-8b61-5159cce8145c",
+              "leftValue": "={{ ($json.output.items || []).some(i => !i.price) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "255e9389-3b4b-4dea-bbb6-bb32ce5a6b6e",
+      "name": "¿Faltan datos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "=Me falta o no me ha quedado claro:\n- {{ ($json.output.faltan && $json.output.faltan.length) ? $json.output.faltan.join('\\n- ') : 'el cliente, alguna línea o algún precio' }}\n\nResponde con esos datos.",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ff7abbf7-5b03-4693-94ba-dd7d673b88ac",
+      "name": "Preguntar lo que falta",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -112
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s3",
+              "name": "texto",
+              "value": "={{ 'Datos actuales de la factura (JSON): ' + JSON.stringify($('Information Extractor').last().json.output) + '\\n\\nDatos adicionales del usuario: ' + $json.data.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "deb1f228-bfae-40c7-b6d9-602790bc4712",
+      "name": "Texto + respuesta",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "=Resumen de la factura\n\nCliente: {{ $json.output.cliente }}{{ $json.output.nif ? ' (' + $json.output.nif + ')' : '' }}\n{{ $json.output.email ? 'Email: ' + $json.output.email + '\\n' : '' }}Fecha: {{ $json.output.fecha || 'hoy' }}\nVencimiento: {{ $json.output.vencimiento || 'no indicado' }}\n\n{{ $json.output.items.map(i => '• ' + i.name + ': ' + (i.units || 1) + ' x ' + i.price + ' €' + (i.discount ? ' (-' + i.discount + '%)' : '') + (i.iva != null ? ' · IVA ' + i.iva + '%' : '')).join('\\n') }}\n\nBase imponible: {{ $json.output.items.reduce((s, i) => s + (i.units || 1) * i.price * (1 - (i.discount || 0) / 100), 0).toFixed(2) }} € (sin IVA)\n{{ $json.output.notas ? 'Nota: ' + $json.output.notas : '' }}\n\n¿Creo el borrador en Holded?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Crear borrador",
+            "disapproveLabel": "✏️ Corregir"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e8936c86-039b-4158-875d-c81339c0669b",
+      "name": "Confirmar resumen",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        96
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f2",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d1f5cca3-498d-4f21-9085-2b9af0b3e955",
+      "name": "¿Aprobada?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Cancelado. No he creado nada en Holded.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fb0a009c-b106-463f-a981-4040bc67301e",
+      "name": "Aviso cancelado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        160
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.holded.com/api/v2/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "name",
+              "value": "={{ $('Information Extractor').last().json.output.cliente_busqueda || $('Information Extractor').last().json.output.cliente }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "96eaa2f2-96da-4e7a-9254-531f47157440",
+      "name": "Buscar contacto en Holded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2048,
+        16
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "h1",
+              "leftValue": "={{ $json.items.length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fad8f805-d77f-45d0-9d91-2831574861b9",
+      "name": "¿Un solo contacto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2256,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.holded.com/api/v2/invoices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $json.id ?? $json.items[0].id, date: $('Information Extractor').last().json.output.fecha || undefined, due_date: $('Information Extractor').last().json.output.vencimiento || undefined, notes: $('Information Extractor').last().json.output.notas || undefined, default_taxes: true, language: 'es', currency: 'EUR', items: $('Information Extractor').last().json.output.items.map(i => ({ name: i.name, units: i.units || 1, price: i.price, discount: i.discount || undefined, taxes: i.iva != null ? ['s_iva_' + i.iva] : undefined })) }) }}",
+        "options": {}
+      },
+      "id": "17693184-9153-4e9e-886e-abcd14496d5f",
+      "name": "Crear factura en Holded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3440,
+        -112
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "n1",
+              "leftValue": "={{ $json.items.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ccaafa4c-7dd0-4a52-b925-73a47610b90b",
+      "name": "¿Ninguno?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2416,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "=No encuentro a «{{ $('Information Extractor').last().json.output.cliente }}» en Holded.\nNIF: {{ $json.nif }}\n{{ $('Information Extractor').last().json.output.email ? 'Email: ' + $('Information Extractor').last().json.output.email + '\\n' : '' }}\n¿Lo creo como cliente nuevo?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Crear cliente",
+            "disapproveLabel": "❌ No crear"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fb8d4583-7584-4d35-9e26-869e9f87ae71",
+      "name": "Preguntar crear cliente",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3280,
+        280
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "n2",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cf06b8d0-7697-4d82-8441-4d90b6335130",
+      "name": "¿Crear cliente?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3520,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.holded.com/api/v2/contacts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $('Information Extractor').last().json.output.cliente, code: $('NIF cliente nuevo').last().json.nif || undefined, email: $('Information Extractor').last().json.output.email || undefined, type: 'client' }) }}",
+        "options": {}
+      },
+      "id": "1c6e53aa-44da-40d7-ba17-c239df6bbac2",
+      "name": "Crear contacto en Holded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3760,
+        200
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Vale, no he creado el cliente ni la factura.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4d399919-70c1-47a4-b6b4-24b433e29bd4",
+      "name": "Aviso cliente no creado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3760,
+        400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.items.length === 0 ? 'No encuentro ningún cliente que empiece por \"' + $('Information Extractor').last().json.output.cliente + '\" en Holded. No he creado nada.' : 'Hay varios clientes parecidos:\\n' + $json.items.map(c => '- ' + c.name + ' (' + (c.code || 'sin NIF') + ')').join('\\n') + '\\nNo he creado nada. Dime el nombre completo.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e169ec47-62b0-44fe-a331-a244ca156426",
+      "name": "Aviso cliente no válido",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2656,
+        352
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.texto }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"cliente\": {\n      \"type\": \"string\",\n      \"description\": \"Nombre o razón social del cliente tal como se dice en el texto\"\n    },\n    \"cliente_busqueda\": {\n      \"type\": \"string\",\n      \"description\": \"El mismo nombre del cliente SIN la forma jurídica (SL, SA, SLU, SC, CB...). Ejemplo: si el cliente es \\\"Talleres García SL\\\", aquí va \\\"Talleres García\\\"\"\n    },\n    \"nif\": {\n      \"type\": \"string\",\n      \"description\": \"NIF o CIF del cliente, sin espacios ni guiones, solo si se menciona\"\n    },\n    \"fecha\": {\n      \"type\": \"string\",\n      \"description\": \"Fecha de emisión en formato YYYY-MM-DD. Vacío si no se menciona\"\n    },\n    \"vencimiento\": {\n      \"type\": \"string\",\n      \"description\": \"Fecha de vencimiento en formato YYYY-MM-DD. Vacío si no se menciona\"\n    },\n    \"notas\": {\n      \"type\": \"string\",\n      \"description\": \"Observaciones adicionales, si las hay\"\n    },\n    \"items\": {\n      \"type\": \"array\",\n      \"description\": \"Líneas de la factura\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"name\": {\n            \"type\": \"string\",\n            \"description\": \"Concepto o descripción\"\n          },\n          \"units\": {\n            \"type\": \"number\",\n            \"description\": \"Cantidad. 1 si no se indica\"\n          },\n          \"price\": {\n            \"type\": \"number\",\n            \"description\": \"Precio unitario sin IVA\"\n          },\n          \"discount\": {\n            \"type\": \"number\",\n            \"description\": \"Porcentaje de descuento, si lo hay\"\n          },\n          \"iva\": {\n            \"type\": \"number\",\n            \"description\": \"Porcentaje de IVA: 21, 10, 4 o 0. Vacío si no se menciona\"\n          }\n        }\n      }\n    },\n    \"faltan\": {\n      \"type\": \"array\",\n      \"description\": \"Lista de datos importantes que no se mencionaron o que no quedaron claros (cliente, concepto, precio, etc.)\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"email\": {\n      \"type\": \"string\",\n      \"description\": \"Email del cliente, solo si se menciona expresamente\"\n    }\n  }\n}",
+        "options": {
+          "systemPromptTemplate": "=Extrae los datos para una factura a partir del texto del usuario. El texto puede venir de la transcripción de un audio, así que los nombres y las cifras pueden tener errores. No inventes nada: si un dato no se menciona, déjalo vacío y añádelo a \"faltan\". Si una cifra o un nombre es dudoso o ambiguo, añádelo también a \"faltan\" explicando qué dudas. Si una línea no tiene precio, deja el precio vacío y añádelo a \"faltan\". La fecha de hoy es {{ $now.format('yyyy-MM-dd') }}; úsala para resolver expresiones como \"hoy\", \"mañana\" o \"el viernes\". Los importes son números sin símbolo de moneda y sin IVA, salvo que el texto diga expresamente lo contrario. Si el texto incluye \"Datos actuales de la factura (JSON)\", parte de esos datos, aplica SOLO los cambios o datos nuevos que indique el usuario, conserva el resto y devuelve la factura completa. Recalcula \"faltan\" desde cero."
+        }
+      },
+      "id": "d906ae9a-6b70-433b-aea2-acf09e0130ba",
+      "name": "Information Extractor",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.holded.com/api/v2/invoices/{{ $('Crear factura en Holded').first().json.id }}/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "a9fae54a-1c8a-4fad-8782-f6cbefbf5a26",
+      "name": "Obtener PDF del borrador",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        -112
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "=Borrador de factura para {{ $('Information Extractor').last().json.output.cliente }}. Revísalo antes de aprobar."
+        }
+      },
+      "id": "c559286b-b65a-446a-973d-48bcc963ac52",
+      "name": "Enviar borrador por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4032,
+        -112
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "=¿Apruebo esta factura para {{ $('Information Extractor').last().json.output.cliente }}?\n\nSi la apruebo se le asigna número. Si cancelas, el borrador se queda en Holded sin aprobar.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Aprobar",
+            "disapproveLabel": "❌ Cancelar"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "dbdf0d15-530b-4836-baa5-8c1b24ae4cb8",
+      "name": "Confirmar borrador",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4208,
+        -112
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2e384a95-373f-45cf-951d-4ee708481c16",
+      "name": "¿Aprobar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4400,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.holded.com/api/v2/invoices/{{ $('Crear factura en Holded').first().json.id }}/approve",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {}
+      },
+      "id": "1471f72f-f377-4c87-b145-55dbe81848fd",
+      "name": "Aprobar factura en Holded",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4592,
+        -176
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=Factura {{ $json.document_number || 'sin número' }} aprobada para {{ $json.contact_name }}.\nTotal: {{ $json.total }} {{ $json.currency }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f8b16bcd-d825-4ed0-b8d1-2f1469067468",
+      "name": "Aviso factura aprobada",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5008,
+        -176
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Cancelado. El borrador sigue en Holded sin aprobar; bórralo desde allí si no lo quieres.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9a39c1ff-c4cd-4b50-a265-e6519848a7f8",
+      "name": "Aviso borrador sin aprobar",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4592,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "27536926-1e3f-4eec-a043-657c7368dc27",
+              "leftValue": "={{ ['TU_ID_DE_TELEGRAM'].includes(String($json.message.from.id)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f751cde6-22b2-41ac-b47f-43a079095948",
+      "name": "¿Usuario autorizado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## CONFIGURACIÓN ANTES DE ACTIVAR\n1. **¿Usuario autorizado?**: comprueba que el ID es el tuyo. Varios: ['111','222'].\n2. Credencial **Bearer** de Holded en todos los nodos HTTP Request.\n3. Token de Holded con: contacts (full), sales:invoices.write, **sales:invoices.read**, accounting:taxes.read.\n4. Verifica los IDs de IVA con GET /api/v2/taxes.\n5. Asigna el workflow de errores en Ajustes → Error workflow.\n6. Activa el workflow y desactiva el antiguo.\n7. Email: se usa el que digas en el audio o el que tenga el cliente en Holded.\n8. Registro opcional: añade Google Sheets (Append row) tras «Leer factura aprobada».\n9. **/cancelar**: crea en n8n una clave de API (Ajustes → n8n API), una credencial «n8n account» y asígnala a «Buscar esperas pendientes» y «Cerrar espera». Solo válido con un usuario: cancela TODAS las esperas del workflow.",
+        "height": 300,
+        "width": 520,
+        "color": 4
+      },
+      "id": "117e5e0f-04f3-41f5-ae88-2540ec648df0",
+      "name": "Sticky Note Configuración",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        -1000
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "Dime qué quieres corregir. Por ejemplo: «cambia el precio de la primera línea a 500».\n\nEscribe «cancelar» si no quieres crear nada.",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e3fa67bf-a205-4c6d-801b-ae5bf38cf053",
+      "name": "Preguntar corrección",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        208
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3abb41a5-f57a-4fc4-be98-890a613e8ccb",
+              "leftValue": "={{ ($json.data.text || '').trim().toLowerCase() === 'cancelar' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9bac9f14-96c4-4a1e-9030-010d8a6932e1",
+      "name": "¿Cancelar corrección?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s3",
+              "name": "texto",
+              "value": "={{ 'Datos actuales de la factura (JSON): ' + JSON.stringify($('Information Extractor').last().json.output) + '\\n\\nCorrección del usuario: ' + $json.data.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "23e0375e-dcff-48fa-afcf-910d2bcfa837",
+      "name": "Texto + corrección",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2080,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a09804bf-9931-4474-b8ad-65a8ac61a856",
+              "leftValue": "={{ $('Information Extractor').last().json.output.nif }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f85f39b1-ce89-49cc-a489-1adeff7133c7",
+      "name": "¿Hay NIF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "=No encuentro a «{{ $('Information Extractor').last().json.output.cliente }}» en Holded y no me has dicho su NIF.\n\nEscríbelo para crear el cliente, o escribe «cancelar».",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "20fa17c4-e9eb-439c-ad70-f8650d8889e0",
+      "name": "Pedir NIF",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2560,
+        400
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7bb0a24d-1ee6-45b1-a046-820ec20e3043",
+              "leftValue": "={{ ($json.data.text || '').trim().toLowerCase() === 'cancelar' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b15fa209-9886-46a2-ae94-46de5e25afba",
+      "name": "¿Cancelar NIF?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s3",
+              "name": "nif",
+              "value": "={{ ($json.data && $json.data.text) ? $json.data.text.toUpperCase().replace(/[\\s.\\-]/g, '') : $('Information Extractor').last().json.output.nif }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "db60e2dd-fe7f-4d6c-aad5-f79c47a8162f",
+      "name": "NIF cliente nuevo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.holded.com/api/v2/invoices/{{ $('Crear factura en Holded').first().json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {}
+      },
+      "id": "6715754b-1289-42b3-81f2-17c12bbc0d99",
+      "name": "Leer factura aprobada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4800,
+        -176
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ae6e16bc-cf8b-4a5f-b0ff-44f411dc487b",
+              "leftValue": "={{ ($('Information Extractor').last().json.output.email || $('Buscar contacto en Holded').last().json.items?.[0]?.email || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e047d189-8d28-4a77-bac8-36930a88f309",
+      "name": "¿Hay email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5232,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "message": "=¿Envío la factura {{ $('Leer factura aprobada').first().json.document_number || '' }} a {{ ($('Information Extractor').last().json.output.email || $('Buscar contacto en Holded').last().json.items?.[0]?.email || '') }}?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Enviar",
+            "disapproveLabel": "❌ No enviar"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "450f4f40-3e2f-47de-95a6-24234fb6e601",
+      "name": "Preguntar enviar email",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5456,
+        -272
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d03e7205-c199-4f55-a9a8-d3334b706872",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a3288f06-e051-4d73-957c-deaf2c1833f6",
+      "name": "¿Enviar email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5680,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.holded.com/api/v2/invoices/{{ $('Crear factura en Holded').first().json.id }}/send",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ emails: [ ($('Information Extractor').last().json.output.email || $('Buscar contacto en Holded').last().json.items?.[0]?.email || '') ] }) }}",
+        "options": {}
+      },
+      "id": "e34098ce-e2f6-412c-a815-9f18fd3e0515",
+      "name": "Enviar factura por email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5904,
+        -368
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "CONFIGURAR",
+          "name": "Holded (Bearer)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=Factura enviada a {{ ($('Information Extractor').last().json.output.email || $('Buscar contacto en Holded').last().json.items?.[0]?.email || '') }}.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bf3b19fd-948e-4548-bd15-14255dcf8120",
+      "name": "Aviso email enviado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6128,
+        -368
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "Vale, no la envío. La factura queda aprobada en Holded.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "87302412-a947-4482-b2ab-c8bd442ba568",
+      "name": "Aviso email no enviado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5904,
+        -176
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "El cliente no tiene email en Holded. Puedes enviar la factura desde Holded, o dime el email la próxima vez.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c3156dce-3c19-4564-a51b-3dd0a21c968b",
+      "name": "Aviso sin email",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5456,
+        -64
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "execution",
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "status": "waiting",
+          "workflowId": {
+            "__rl": true,
+            "value": "={{ $workflow.id }}",
+            "mode": "id"
+          }
+        },
+        "options": {}
+      },
+      "id": "fe946895-8eb0-40f2-ab85-d588407cb3ce",
+      "name": "Buscar esperas pendientes",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        532
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e5f28f64-4a03-4921-8962-7cd228689e9d",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e8235596-b5d7-4cc7-a612-a8311cc8786b",
+      "name": "¿Hay esperas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        532
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "execution",
+        "operation": "delete",
+        "executionId": "={{ $json.id }}"
+      },
+      "id": "870f9341-5fba-47e0-adcd-3873710d4684",
+      "name": "Cerrar espera",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        144,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "=Cancelado. He cerrado {{ $('Buscar esperas pendientes').all().length }} operación(es) pendiente(s).\nSi ya se creó algo en Holded (cliente o borrador), sigue allí.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0fc8d76d-3f73-4f17-993b-ed31d0905587",
+      "name": "Aviso cancelación hecha",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        432
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "No tenías nada pendiente que cancelar.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fbf08367-84f3-49bc-b5ad-0a9756392785",
+      "name": "Aviso nada pendiente",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        632
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Texto (desde audio)": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto (desde chat)": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "¿Usuario autorizado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Texto (desde chat)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar esperas pendientes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso tipo no válido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Analyze audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze audio": {
+      "main": [
+        [
+          {
+            "node": "Texto (desde audio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Faltan datos?": {
+      "main": [
+        [
+          {
+            "node": "Preguntar lo que falta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Confirmar resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preguntar lo que falta": {
+      "main": [
+        [
+          {
+            "node": "Texto + respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar resumen": {
+      "main": [
+        [
+          {
+            "node": "¿Aprobada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aprobada?": {
+      "main": [
+        [
+          {
+            "node": "Buscar contacto en Holded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preguntar corrección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar contacto en Holded": {
+      "main": [
+        [
+          {
+            "node": "¿Un solo contacto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Un solo contacto?": {
+      "main": [
+        [
+          {
+            "node": "Crear factura en Holded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Ninguno?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear factura en Holded": {
+      "main": [
+        [
+          {
+            "node": "Obtener PDF del borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Ninguno?": {
+      "main": [
+        [
+          {
+            "node": "¿Hay NIF?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso cliente no válido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preguntar crear cliente": {
+      "main": [
+        [
+          {
+            "node": "¿Crear cliente?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Crear cliente?": {
+      "main": [
+        [
+          {
+            "node": "Crear contacto en Holded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso cliente no creado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "¿Faltan datos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear contacto en Holded": {
+      "main": [
+        [
+          {
+            "node": "Crear factura en Holded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener PDF del borrador": {
+      "main": [
+        [
+          {
+            "node": "Enviar borrador por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar borrador por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Confirmar borrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar borrador": {
+      "main": [
+        [
+          {
+            "node": "¿Aprobar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aprobar?": {
+      "main": [
+        [
+          {
+            "node": "Aprobar factura en Holded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso borrador sin aprobar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aprobar factura en Holded": {
+      "main": [
+        [
+          {
+            "node": "Leer factura aprobada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Usuario autorizado?": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto + respuesta": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preguntar corrección": {
+      "main": [
+        [
+          {
+            "node": "¿Cancelar corrección?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cancelar corrección?": {
+      "main": [
+        [
+          {
+            "node": "Aviso cancelado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Texto + corrección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Texto + corrección": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay NIF?": {
+      "main": [
+        [
+          {
+            "node": "NIF cliente nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedir NIF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir NIF": {
+      "main": [
+        [
+          {
+            "node": "¿Cancelar NIF?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Cancelar NIF?": {
+      "main": [
+        [
+          {
+            "node": "Aviso cliente no creado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NIF cliente nuevo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NIF cliente nuevo": {
+      "main": [
+        [
+          {
+            "node": "Preguntar crear cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer factura aprobada": {
+      "main": [
+        [
+          {
+            "node": "Aviso factura aprobada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso factura aprobada": {
+      "main": [
+        [
+          {
+            "node": "¿Hay email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay email?": {
+      "main": [
+        [
+          {
+            "node": "Preguntar enviar email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso sin email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preguntar enviar email": {
+      "main": [
+        [
+          {
+            "node": "¿Enviar email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Enviar email?": {
+      "main": [
+        [
+          {
+            "node": "Enviar factura por email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso email no enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar factura por email": {
+      "main": [
+        [
+          {
+            "node": "Aviso email enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar esperas pendientes": {
+      "main": [
+        [
+          {
+            "node": "¿Hay esperas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay esperas?": {
+      "main": [
+        [
+          {
+            "node": "Cerrar espera",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso nada pendiente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cerrar espera": {
+      "main": [
+        [
+          {
+            "node": "Aviso cancelación hecha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

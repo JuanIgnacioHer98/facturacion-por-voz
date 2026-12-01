@@ -1,0 +1,56 @@
+{
+  "name": "Avisos de error (Telegram)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "50746e47-0bb9-4af7-bf5d-19f78b2d6ea4",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "TU_ID_DE_TELEGRAM",
+        "text": "=⚠️ Error en «{{ $json.workflow.name }}»\nÚltimo nodo: {{ $json.execution.lastNodeExecuted }}\nMotivo: {{ $json.execution.error.message }}\n\nRevisa la ejecución en n8n: {{ $json.execution.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "81b23a43-d4dc-4294-9f8b-c62d73b84299",
+      "name": "Avisar por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CONFIGURAR",
+          "name": "Telegram (tu bot)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Avisar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
